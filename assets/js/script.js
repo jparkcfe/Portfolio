@@ -217,6 +217,94 @@ const projectData = {
       }
     ]
   },
+  ropeskill: {
+    title: "젠레스 존 제로 로프꾼 스킬",
+    tagline: "유저가 원하는 순간에 직접 전투에 개입하는 전투 보조 시스템 창작 기획",
+    modalImage: "./assets/images/project-ropeskill.png",
+    summarySections: [
+      {
+        title: "기획 의도",
+        text: "유저가 직접 전투에 개입할 수단을 제공해, 주인공의 역할과 이야기의 개연성을 보완한다.",
+        items: [
+          "TV 콘텐츠 삭제로 '로프꾼'이라는 주인공의 역할이 약해짐",
+          "남매 중 고르지 않은 한 명은 컷신에서만 보여 개연성이 약함",
+          "방부의 보조 스킬은 원하는 때에 쓰기 어려움"
+        ]
+      },
+      {
+        title: "시스템 요약",
+        items: [
+          "유저가 원하는 순간에 직접 전투에 개입하는 전투 보조 시스템",
+          "스토리 진행으로 해금하고 전투 전 1개 장착",
+          "스테이지마다 1회, 컷신 없이 발동"
+        ]
+      },
+      {
+        title: "기대 효과",
+        items: [
+          "전투에 개입하는 스킬로 주인공의 역할 강화",
+          "1명은 전투, 1명은 로프꾼 스킬로 보조를 맡아 개연성 보완",
+          "캐릭터와 별개의 수단으로 전투에 변화 제공"
+        ]
+      }
+    ],
+    externalLinks: [
+      {
+        title: "기획서 PDF 보기",
+        url: "https://drive.google.com/file/d/1Kz1J7_efDWjNRPxIpONPtVqq2c5S5m5-/view?usp=drive_link",
+        icon: "document-text-outline"
+      },
+      {
+        title: "인터랙티브 목업 실행",
+        url: "./assets/mockup/rope-skill.html",
+        icon: "game-controller-outline"
+      }
+    ]
+  },
+  secretmerchant: {
+    title: "몬길: STAR DIVE 비밀 상인",
+    tagline: "무작위로 필드에 나타나 희귀한 물건을 파는 상점 시스템 창작 기획",
+    modalImage: "./assets/images/project-secretmerchant.png",
+    summarySections: [
+      {
+        title: "기획 의도",
+        text: "구하기 어려운 아이템을 파는 상인을 필드에 등장시켜, 필드에 입장할 동기를 만든다.",
+        items: [
+          "파견은 하루 최대 4지역, 남은 2곳은 직접 돌아야 하나 입장 동기가 약함",
+          "파견만으로 보상을 얻어 필드 콘텐츠의 사용 시간이 짧음",
+          "몬스터링 등급 상승에 많은 하급 몬스터링과 승급 과정이 필요"
+        ]
+      },
+      {
+        title: "시스템 요약",
+        items: [
+          "무작위로 필드에 나타나 희귀한 물건을 파는 상점 시스템",
+          "상인이 등장한 필드에서 몬스터 5마리를 포획하면 유저 근처에 나타남",
+          "무작위 등급 몬스터링과 육성 재료를 골드로 판매"
+        ]
+      },
+      {
+        title: "기대 효과",
+        items: [
+          "파견하지 않은 필드에 입장 동기 부여",
+          "필드 체류 시간 증가",
+          "승급 과정을 일부 생략해 파밍 피로도 완화"
+        ]
+      }
+    ],
+    externalLinks: [
+      {
+        title: "기획서 PDF 보기",
+        url: "https://drive.google.com/file/d/1136pmQ1OSv7TXTn2tCgUgTVnlwoAhFQo/view?usp=drive_link",
+        icon: "document-text-outline"
+      },
+      {
+        title: "인터랙티브 목업 실행",
+        url: "./assets/mockup/secret-merchant.html",
+        icon: "game-controller-outline"
+      }
+    ]
+  },
   limbus: {
     title: "림버스 컴퍼니 거울 세계 탐색",
     tagline: "보유 인격을 지역에 투입해 보상을 얻는 방치형 시스템 창작 기획",
@@ -254,6 +342,11 @@ const projectData = {
         title: "기획서 PDF 보기",
         url: "./assets/docs/림버스컴퍼니_거울세계탐색_창작기획서_박진.pdf",
         icon: "document-text-outline"
+      },
+      {
+        title: "인터랙티브 목업 실행",
+        url: "./assets/mockup/mirror-world.html",
+        icon: "game-controller-outline"
       }
     ]
   },
@@ -303,6 +396,21 @@ const projectData = {
       team: "1인",
       period: "2025.12 (6일)",
       note: "개인 프로젝트"
+    },
+    pr: {
+      problems: [
+        "무기 종류를 늘렸지만 피해량과 외관만 달라, 플레이 테스트에서 ‘무엇을 골라도 플레이가 비슷하다’는 피드백을 받음",
+        "적 능력치가 9웨이브에서 256배까지 늘어남"
+      ],
+      process: [
+        "무기에 속성과 화상, 슬로우 같은 부가 효과를 붙여 무기마다 플레이가 달라지게 변경",
+        "적 능력치 증가를 선형식으로 변경",
+        "상점 업그레이드 비용과 웨이브 보상의 밸런스를 조정"
+      ],
+      results: [
+        "적 능력치 256배 → 5배 수준으로 조정",
+        "무기별 특색이 생겼다는 테스트 평가"
+      ]
     },
     overview: "성장·보상·재화 구조를 설계하고, 직접 플레이하며 후반 성장과 전투 흐름을 조정한 1인 개발 프로젝트입니다.",
     concept: [
@@ -459,10 +567,24 @@ const projectData = {
     info: {
       platform: "모바일, PC",
       engine: "Unreal Engine 5",
-      role: "시스템 기획 — 조작/수집/리스폰 3종 설계, 웹툰 IP 시놉시스 기획 및 데모 개발",
+      role: "시스템 기획 · 레벨 디자인",
       team: "4인",
       period: "2024.11.01 — 2024.12.19",
       note: "NCA 장기과정 1학기 | 웹툰 IP 기반 캐주얼 게임"
+    },
+    pr: {
+      problems: [
+        "테스트 플레이에서 캐릭터가 맵 밖으로 떨어지는 문제를 발견",
+        "바닥에 닿으면 사망하는 트리거는 사망 상태를 새로 구현해야 하기 때문에, 짧은 개발 기간 내 완성해야 하는 캐주얼 게임에 적합하지 않음"
+      ],
+      process: [
+        "현업 개발자에게 자문을 구해, 맵을 이탈해 떨어지면 가장 가까운 TP(텔레포트 포인트)로 이동하는 방식을 구현",
+        "일부러 떨어져 구간을 건너뛰지 못하도록 배치된 TP의 사이 간격을 넓힘"
+      ],
+      results: [
+        "기간 내 필요 기능 구현",
+        "컨셉에 맞춘 레벨 디자인 완료"
+      ]
     },
     overview: "웹툰 IP를 게임으로 확장하는 상황을 가정하고, 짧게 플레이할 수 있는 캐주얼 러닝 형태로 제작했습니다. 방향 조정과 점프를 중심으로 조작하고, 맵을 탐색하며 선물을 수집하는 구조입니다.",
     concept: [
@@ -514,6 +636,23 @@ const projectData = {
       team: "6인 (기획 2인 + 개발 3인 + 아트 1인)",
       period: "2025.03.17 — 2025.08.20",
       note: "NCA 장기과정 2기 쇼케이스 전시"
+    },
+    pr: {
+      problems: [
+        "감상 위주의 선형 구성이라 VR로 할 이유가 약함",
+        "플레이 시간이 20분을 넘어, 전시 회전율을 고려해 분량을 축소해야 함",
+        "잦은 컨셉 변경으로 재작업이 쌓여, 분량 조정을 두고 메인 기획자와 아트 작업자가 대립"
+      ],
+      process: [
+        "레퍼런스 VR 게임을 조사해 프로젝트 컨셉에 맞는 상호작용을 기획",
+        "개발팀과 구현 가능성·소요 시간을 상의해 상호작용 5가지를 구현",
+        "남은 기한과 쓸 수 있는 리소스를 자료로 정리해 메인 기획자를 설득",
+        "완성된 아트를 재활용하는 안을 제시해 아트 작업자를 설득"
+      ],
+      results: [
+        "플레이 시간 10분 이하 달성",
+        "이용자 평가단 90% 긍정 평가"
+      ]
     },
     overview: "6인 팀에서 시스템 기획과 서브 PM을 맡았습니다. 초기 기획의 플레이타임과 제작 범위를 줄이는 방안을 제안하고, VR에서 직접 참여할 수 있는 상호작용 5종을 기획해 프로젝트에 반영했습니다.",
     concept: [
@@ -897,6 +1036,13 @@ ${system.what ? `
       <h3 class="modal-section-title">${overviewTitle}</h3>
       <p class="modal-text">${project.overview}</p>
     </div>
+
+    ${project.pr ? [["발생한 문제", project.pr.problems], ["해결 과정", project.pr.process], ["성과", project.pr.results]].map(([label, items]) => `
+    <div class="modal-section">
+      <h3 class="modal-section-title">${label}</h3>
+      <ul class="modal-list">${items.map(item => `<li>${item}</li>`).join('')}</ul>
+    </div>
+    `).join('') : ''}
 
     <div class="modal-section">
       <h3 class="modal-section-title">${project.conceptTitle || "핵심 기획"}</h3>
