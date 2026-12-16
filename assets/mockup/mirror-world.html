@@ -255,11 +255,49 @@ html,body{margin:0!important;background:black!important;overflow:hidden;min-widt
 #frame .toast{pointer-events:none}
 @media(prefers-reduced-motion:reduce){#frame *{animation-duration:0s!important}}
 </style>
-</head>
+<style>#frame #sysPanel article{width:min(62cqw,850px);max-height:53cqw;overflow-y:auto;padding:1.7cqw 2cqw;scrollbar-width:thin}
+#frame #sysPanel article:has(.rv-cards) h2{margin-bottom:.8cqw}
+#frame #sysPanel .rv-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:.7cqw;margin:.7cqw 0 1.1cqw;padding-bottom:1.35cqw;border-bottom:1px solid #ffffff35}
+#frame #sysPanel .rv-cards button{display:grid;justify-items:start;gap:.4cqw;margin:0;padding:1.05cqw;border:1px solid #ffffff40;border-radius:.6cqw;color:#fff;background:#0004;line-height:1.35;font-size:1.44cqw}
+#frame #sysPanel .rv-cards button:hover,#frame #sysPanel .rv-cards button:focus-visible{border-color:var(--light);background:#ffffff15}
+#frame #sysPanel .rv-cards button svg{color:var(--light);width:2cqw;height:2cqw}
+#frame #sysPanel .rv-cards button small{font-size:1.05cqw;color:#d5d7da;font-weight:500}
+body.rv-open #frame{width:min(calc(100vw - var(--rSide)),calc((100dvh - var(--rTop))*16/9))!important;left:calc((100vw - var(--rSide))/2)!important;top:calc((100dvh + var(--rTop))/2)!important}
+body.rv-open #frame #systemBtn{display:none!important}
+body.rv-open #frame{pointer-events:none}
+body.rv-open #frame #shade .hole{animation:none}
+body.rv-inspect #frame #shade{visibility:hidden}
+body.rv-open{--rTop:60px;--rSide:clamp(300px,29vw,410px)}
+body.rv-preview:not(.rv-open) #frame{width:min(100vw,calc((100dvh - 46px)*16/9))!important;top:calc(50% + 23px)!important}
+body.rv-preview:not(.rv-open) #frame #systemBtn{display:none!important}
+#rvhost{position:fixed;inset:0;z-index:1000000;pointer-events:none}
+#rvframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0;background:black;z-index:1100000}
+@media(max-width:760px) and (orientation:portrait){
+body.rv-open{--rSide:0px;--rTop:92px}
+body.rv-open #frame{width:100vw!important;top:calc(var(--rTop) + 28.125vw)!important}
+}
+@media(max-height:500px) and (orientation:landscape){body.rv-open{--rTop:44px;--rSide:245px}}
+</style></head>
 <body>
 <header class="top"><div class="mark" aria-hidden="true"></div><div><h1>거울 세계 탐색</h1><p>LIMBUS COMPANY 창작 기획 「거울 세계 탐색」 규칙 시뮬레이터 · 비공식 팬 기획 · 기획 박진</p></div><button class="tool-toggle" id="fold" aria-expanded="true" aria-controls="console">조작판 접기</button></header>
 <div class="layout" id="layout"><main class="workspace"><div class="screenbar"><h2>게임 화면</h2><span class="status" id="status"></span></div><div class="frame" id="frame"><div class="stage" id="stage"><div id="scene"></div><div id="toast" class="toast" role="status" hidden></div></div></div><div class="footline" id="foot"></div></main>
 <aside class="console" id="console"><div class="consolebody"><h2>시뮬레이터 조작판<span class="sub" style="font-size:12px">(<span>게임 화면 아님</span>)</span></h2><div class="tabs" aria-label="조작판 보기"><button data-tab="run">진행 조작</button><button data-tab="records">가방 · 기록</button></div><div id="controls"></div></div></aside></div><p hidden class="storage-warning" id="storageError" role="status">브라우저 저장소를 사용할 수 없어 이번 실행에서만 진행 상태를 유지합니다.</p>
+<script>
+const rvPreview=window!==window.parent&&window.name==='mockReview'&&location.hash.startsWith('#state=')
+let rvActive='',rvFrame=null
+const rvStore=(()=>{
+ let src;try{src=window.localStorage;if(!rvPreview&&src)return src}catch{}
+ const memory=new Map()
+ return {getItem(k){if(memory.has(k))return memory.get(k);try{return src?.getItem(k)??null}catch{return null}},setItem(k,v){memory.set(k,String(v))},removeItem(k){memory.set(k,null)}}
+})()
+window.addEventListener('keydown',e=>{
+ if(rvFrame){e.stopImmediatePropagation();return}
+ if(!rvActive)return
+ if(e.key==='Escape'){e.preventDefault();rvClose()}
+ e.stopImmediatePropagation()
+},true)
+
+</script>
 <script>
 "use strict";
 // 기획서 20~23p의 테이블. 지역과 인격의 표시 데이터는 가상이다.
@@ -547,7 +585,7 @@ const storageKey="free2.mirror.v1";
 function storageWarning() {$("storageError").hidden=false;}
 function loadState() {
   try {
-    const s=JSON.parse(localStorage.getItem(storageKey));
+    const s=JSON.parse(rvStore.getItem(storageKey));
     if(!s) return null;
     if(s.version!==1 || !Number.isFinite(s.now) || !Number.isInteger(s.story) || s.story<0 || s.story>10 ||
        !Number.isInteger(s.mining) || s.mining<0 || !Array.isArray(s.team) || s.team.length>7 ||
@@ -559,8 +597,8 @@ function loadState() {
 }
 const server=createServer(loadState(),s=>{
   try{
-    if(!s.story && !s.mining && !s.region) localStorage.removeItem(storageKey);
-    else localStorage.setItem(storageKey,JSON.stringify({...s,wall:Date.now()}));
+    if(!s.story && !s.mining && !s.region) rvStore.removeItem(storageKey);
+    else rvStore.setItem(storageKey,JSON.stringify({...s,wall:Date.now()}));
   }catch{storageWarning();}
 });
 let tab="run",checks=null,toastTimeout=0;
@@ -799,15 +837,15 @@ function panel(title,body,actions){Q('#sysPanel')?.remove();let root=E('div','sy
 function restartAsk(){panel('가이드 다시 시작','이 목업의 진행 기록을 초기화할까요?',[['취소'],['처음부터',restart]])}
 function openSystem(){
  if(Q('#sysPanel')||busyUI())return
- panel(gameName,'', [...extras(),[document.fullscreenElement?'전체 화면 종료':'전체 화면',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()],['가이드 재시작',restartAsk],['계속하기']])
+ panel(gameName,'', [...extras(),[document.fullscreenElement?'전체 화면 종료':'전체 화면',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()],...(rvPreview?[]:[['가이드 재시작',restartAsk]]),['계속하기']]);rvMountPanel()
 }
 document.addEventListener('click',e=>{
- if(Q('#sysPanel')?!e.target.closest('#sysPanel'):allowed!==null&&!e.target.closest('#systemBtn')&&(!allowed||!allowed.contains(e.target))){e.stopImmediatePropagation();e.preventDefault();return}
+ if(e.target.closest('#rvhost'))return;if(Q('#sysPanel')?!e.target.closest('#sysPanel'):allowed!==null&&!e.target.closest('#systemBtn')&&(!allowed||!allowed.contains(e.target))){e.stopImmediatePropagation();e.preventDefault();return}
  if(e.target.closest('button'))beep()
 },true)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!Q('#sysPanel'))openSystem();else Q('#sysPanel button:last-child')?.textContent==='계속하기'&&Q('#sysPanel').remove()}},true)
-function read(k){try{return localStorage.getItem(k)}catch{return null}}
-function save(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}
+function read(k){try{return rvStore.getItem(k)}catch{return null}}
+function save(k,v){try{if(v===null)rvStore.removeItem(k);else rvStore.setItem(k,v)}catch{}}
 
 
 
@@ -817,6 +855,28 @@ let complete=false,fast=false
 function restart(){server.reset();save(key,null);location.reload()}
 function extras(){let v=server.view();if(!done())return []
 return [['가방',()=>panel('가방',items.map((t,i)=>t+'　× '+v.bag[i]).join('<br>'),[['닫기']])],...(v.time.running?[1,6,24].map(h=>['+'+h+'시간',()=>execute('advance',h*60)]):[]),...(v.story<10?[['스토리 '+(v.story+1)+'장 클리어',()=>execute('story')]]:[])]}
+function guideChoices(groups,x,y,msg,sub){
+ focusAt(null,x,y,msg,sub)
+ const shade=Q('#shade'),mask=E('div','',shade)
+ mask.style.cssText='position:absolute;inset:0;background:#0009'
+ shade.prepend(mask)
+ const sets=groups.map(q=>({els:[...F.querySelectorAll(q)],outline:E('div','',shade)}))
+ allowed={contains:t=>sets.some(g=>g.els.some(el=>el.contains(t)))}
+ track=()=>{
+ const frame=F.getBoundingClientRect()
+ let points='0 0,100% 0,100% 100%,0 100%,0 0'
+ for(const {els,outline} of sets){
+ const rects=els.map(el=>el.getBoundingClientRect())
+ const l=Math.min(...rects.map(r=>r.left))-frame.left,r=Math.max(...rects.map(r=>r.right))-frame.left
+ const t=Math.min(...rects.map(r=>r.top))-frame.top,b=Math.max(...rects.map(r=>r.bottom))-frame.top
+ points+=','+l+'px '+t+'px,'+r+'px '+t+'px,'+r+'px '+b+'px,'+l+'px '+b+'px,'+l+'px '+t+'px,0 0'
+ outline.className='hole'
+ outline.style.cssText='box-shadow:none;left:'+l+'px;top:'+t+'px;width:'+(r-l)+'px;height:'+(b-t)+'px'
+ }
+ mask.style.clipPath='polygon(evenodd,'+points+')'
+ }
+ track()
+}
 function guideL(v){
  clearHint();if(done())return
  const a=(n,...p)=>focusAt('[data-action="'+n+'"]',...p)
@@ -826,14 +886,15 @@ function guideL(v){
  if(v.screen==='main'){
  if(!v.time.running)return a('choose',34,60,'<b>지역 선택</b>을 누르세요.')
  if(v.time.claimable&&!fast)return a('claim',65,58,'<b>보상 수령</b>을 누르세요.','한 시간 단위로 정산하고 최대 24시간까지 누적합니다.')
- if(!fast){fast=true;let i=0;let id=setInterval(()=>{if(Q('#sysPanel'))return;server.advance(5);tick();if(++i===24){clearInterval(id);fast=false;render()}},70)}
+ if(!fast){fast=true;let i=0;let id=setInterval(()=>{if(done()){clearInterval(id);fast=false;return}if(rvActive||rvFrame||Q('#sysPanel'))return;server.advance(5);tick();if(++i===24){clearInterval(id);fast=false;render()}},70)}
  return focusAt(null,42,57,'탐색 중　<b>2시간 경과</b>','')
  }
- if(v.screen==='formation')return v.editing.bonus.count===7?a('depart',64,69,'<b>탐색 출발</b>을 누르세요.','적합 인격 7명　·　지역 보너스 +25%'):a('all',65,20,'<b>모든 인격</b>에서 탐색할 인격을 고르세요.')
+ if(v.screen==='formation')return v.editing.bonus.count===7?a('depart',64,69,'<b>탐색 출발</b>을 누르세요.','적합 인격 7명　·　지역 보너스 +25%'):guideChoices(['.form-tile','[data-action="all"]'],47,89,'<b>수감자</b>를 클릭하거나 <b>모든 인격</b>을 클릭해 탐색할 인격을 고르세요.','적합 인격　'+v.editing.bonus.count+' / 7')
  if(v.screen==='identity'){
  if(v.editing.bonus.count===7)return a('back',43,12,'편성을 마쳤습니다. 버튼을 눌러 탐색 편성으로 돌아가세요.')
  for(let b of F.querySelectorAll('.id-tile')){let i=v.options.find(o=>o.IdentityID==b.dataset.value);b.disabled=!i.fit;if(!i.fit)b.style.filter='brightness(.38)'}
- focusAt('.ids-grid',49,10,'적합한 인격을 <b>7명</b> 편성하세요.　'+v.editing.bonus.count+' / 7','같은 수감자의 인격은 교체됩니다.')
+ const noMatch=!allIdentities&&!v.options.some(i=>i.CharacterID===v.person&&i.fit)
+ guideChoices(['.ids-grid','.sinner-tile','[data-action="all"]','[data-action="back"]'],49,10,'적합한 인격을 <b>7명</b> 편성하세요.　'+v.editing.bonus.count+' / 7',noMatch?'이 수감자는 적합한 인격이 없습니다. 왼쪽에서 다른 수감자를 선택하세요.':'왼쪽에서 수감자를 바꿀 수 있습니다. 같은 수감자의 인격은 교체됩니다.')
  }
 }
 function finishL(){complete=true;save(key,'1');clearHint();panel('탐색 보상 수령','편성 변경을 하지 않을 시<br>현재의 편성으로 보상을 다시 누적합니다.',[['확인',discover]])}
@@ -864,4 +925,416 @@ window.addEventListener("pagehide",server.checkpoint);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)server.checkpoint();else tick();});
 setInterval(tick,250);setInterval(server.checkpoint,10000);
 render();
+
+function provideReview(){
+// 기획서 인쇄 쪽수 기준. 별도의 재현 화면에서만 예시 상태를 준비한다.
+const spec = [], act = a => '[data-action="'+a+'"]';
+const box = (x,y,w,h) => [x*100/999,y*100/562,w*100/999,h*100/562];
+const formBox = (x,y,w,h) => [x*100/1101,y*100/619,w*100/1101,h*100/619];
+const keyRef = name => "StringTable.DISPATCH_"+name;
+const timeRef = "DispatchStatus.Elapsed, Running", teamRef = "DispatchStatus.Team, DraftTeam";
+const fitRef = "IdentityTable.SeasonID, FactionID ↔ DispatchRegionTable.BonusSeasonID, BonusFactionID";
+const rateRef = "BonusRateTable.RequiredMatchCount, Rate";
+const itemRef = "DispatchRewardTable.ItemID", rewardRef = "DispatchRewardTable.RewardGroupID, DispatchLv, Quantity";
+const expected = box(606,286,374,135), elapsed = box(605,232,368,33), hourly = box(606,101,374,98);
+const prev = act('back'), claimBtn = act('claim'), editBtn = box(15,432,138,39);
+const regionSlot = box(15,98,568,159);
+function current(){
+  const v=server.view();
+  if(v.modal==="leave")return v.time.running?"35edit":"35";
+  if(v.modal==="reward")return "34";
+  if(v.modal==="region")return "27";
+  if(v.screen==="lobby")return "lobby";
+  if(v.screen==="formation")return "28";
+  if(v.screen==="identity")return "30";
+  return !v.assignment.region?"25":!v.time.running?"26":v.time.capped?"33":v.time.claimable?"31":"32";
+}
+function prepare(id){
+  complete=true;clearHint();toast("");allIdentities=false;
+  Q('#sysPanel')?.remove();
+  server.reset();
+  const chapters=id==="27"?3:["26","31","32","33"].includes(id)?8:1;
+  for(let i=0;i<chapters;i++)server.progress("story");
+  server.progress("mine");
+  if(id==="lobby")return;
+  server.enter();
+  if(id==="25")return;
+  if(id==="34"){server.scenario(0);server.claim();return;}
+  if(id==="35edit"){server.scenario(3);server.back();return;}
+  server.chooseRegion();server.pickRegion(101);
+  if(id==="27")return;
+  server.confirmRegion();
+  const yes=server.sample(101,true,4);
+  const no=server.sample(101,false,12).filter(id=>!yes.some(i=>identityById.get(i).CharacterID===identityById.get(id).CharacterID));
+  [...yes,...no.slice(0,3)].forEach(server.toggle);
+  if(id==="28")return;
+  if(id==="30"){server.goPerson(1);return;}
+  if(id==="35"||id==="26"){server.back();if(id==="26")server.leave();return;}
+  server.depart();server.advance({"31":120,"32":59,"33":1800}[id]);
+}
+function add(id,title,notes,page=id){
+  spec.push({id,title,page,open(){prepare(id);render();fitWireframe()},notes:()=>{
+    const v=server.view();
+    return (typeof notes==="function"?notes(v):notes).map(([t,d,k,r],i)=>[i+1,t,d,k,r]);
+  }});
+}
+add("lobby","로비 · 탐색 개방",[
+ ["개방 조건","메인 스토리 1장과 채광 1회를 모두 클리어하면 지역 1이 열리고 탐색 레벨이 1이 됩니다.","UnlockConditionTable.UnlockGroupID, ConditionType, RequiredCount",".lobby-gate"],
+ ["뒷문","탐색이 개방되면 뒷문을 눌러 탐색 메인 화면에 진입합니다.","UnlockConditionTable.UnlockGroupID",act("enter")]
+],"11~12");
+add("25","탐색 메인 · 지역 선택",[
+ ["뒤로 가기","탐색에 들어오기 전의 로비로 돌아갑니다.","",prev],
+ ["탐색 레벨","메인 스토리의 각 장을 처음 클리어할 때마다 탐색 레벨이 1씩 오릅니다.","StoryTable.ChapterID",box(615,62,135,36)],
+ ["지역 선택 슬롯","한 번에 한 지역만 탐색합니다. 빈 슬롯을 누르면 지역 선택 팝업이 열립니다. 출발 전 저장한 편성이 있으면 여기에 표시합니다.",teamRef,regionSlot],
+ ["지역 선택 안내","지역을 고르기 전까지 ‘탐색할 지역을 선택하세요.’를 표시합니다.",keyRef("MAIN_SELECT_GUIDE"),box(13,435,250,33)],
+ ["탐색 현황 빈 패널","지역을 선택하고 편성을 저장하면 이 자리에 예상 수익과 보상 목록이 표시됩니다.",keyRef("MAIN_SELECT_GUIDE"),box(597,98,386,327)]
+]);
+add("26","탐색 현황 · 미출발",[
+ ["예상 수익 (60분)","현재 탐색 레벨과 지역에 해당하는 시간당 기본 수량에 보너스를 적용합니다. 출발 전에도 소수 둘째 자리까지 미리 볼 수 있습니다.",rewardRef,hourly],
+ ["수익 기준 안내","‘현재 탐색 레벨 기준’은 지금의 탐색 레벨과 지역 보너스율을 적용한 값이라는 뜻입니다.",keyRef("MAIN_LEVEL_BASIS"),box(608,196,216,23)],
+ ["누적 탐색 시간","편성을 저장해도 출발 전에는 00:00 / 24:00으로 유지됩니다. 지역 카드를 눌러 다시 편성하고 출발할 수 있습니다.",timeRef,elapsed],
+ ["예상 보상","경험치 티켓은 등급별로 구분합니다. 보상 종류만 표시하고 지급 수량은 수령할 때 공개합니다.",itemRef,expected]
+]);
+function visible(selector,container){
+  const root=Q(container);
+  if(!root)return null;
+  const b=root.getBoundingClientRect();
+  return [...root.querySelectorAll(selector)].find(e=>{
+    const r=e.getBoundingClientRect();
+    return r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1;
+  });
+}
+add("27","탐색 지역 선택 팝업",v=>{
+ const c=".regionlist",picked=visible(".chosen",c),open=visible(".regionopt:enabled:not(.chosen)",c);
+ const locked=visible(".regionopt:disabled",c);
+ return [
+ ["선택된 지역","다른 지역을 누르면 선택이 이동합니다. 같은 지역을 다시 눌러도 해제되지 않습니다. 지역을 바꾸면 편성을 유지한 채 적합 여부를 다시 계산합니다.","DispatchRegionTable.ID",picked||c],
+ ["개방된 지역","개방 조건을 충족한 지역의 이름과 이미지를 보여 줍니다. 카드를 눌러 지역을 선택합니다.","DispatchRegionTable.NameID, RegionImage",open?.querySelector("strong")||picked?.querySelector("strong")||c],
+ ["잠긴 지역","잠긴 지역은 선택할 수 없습니다. 스토리 몇 장을 클리어해야 열리는지 카드에 표시합니다.","DispatchRegionTable.UnlockGroupID → UnlockConditionTable.TargetID",locked||c],
+ ["지역 적합 조건","지역별 적합 시즌과 소속입니다. 두 조건 중 하나만 일치해도 적합 인격입니다.","DispatchRegionTable.BonusSeasonID, BonusFactionID",(picked||open)?.querySelector("small")||c],
+ ["선택 안내","개방된 지역 중 한 곳을 선택합니다.",keyRef("REGION_SELECT_GUIDE"),box(51,395,263,42)],
+ ["취소 버튼","선택을 반영하지 않고 닫습니다. 이미 탐색 중이라면 기존 지역과 편성으로 계속 누적합니다.",teamRef,act("cancel")],
+ ["선택 완료 버튼","한 지역을 선택하면 활성화됩니다. 누르면 편성 화면으로 이동하고 변경 내용은 탐색 출발 시 적용합니다.","DispatchRegionTable.ID",act("confirm")]
+ ];
+});
+add("28","탐색 편성",v=>[
+ ["뒤로 가기","편성한 인격이 있으면 이탈 경고를 띄웁니다. 0명이면 바로 탐색 메인으로 돌아갑니다.",teamRef,prev],
+ ["편성 목록","탐색 편성은 기존 수감자 전투 편성과 별개로 관리합니다.",teamRef,formBox(53,87,113,372)],
+ ["수감자 카드","카드를 누르면 해당 수감자의 인격을 고를 수 있습니다. 최대 7명이며 한 수감자는 한 번만 편성합니다.",keyRef("FORMATION_MAX"),".form-tile"],
+ ["적합 표시","시즌이나 소속이 일치하면 카드 왼쪽 아래에 적합이 표시됩니다. 둘 다 다르면 편성은 가능하지만 보너스 인원에는 포함되지 않습니다.",fitRef,Q(".form-tile .fit-mark")||".form-tile"],
+ ["선택 초기화 버튼","현재 편성에서 선택한 인격을 모두 해제합니다.",teamRef,act("clear")],
+ ["탐색 인원","현재 "+(v.editing?.team.length??0)+"명입니다. 탐색 편성에 등록한 인격 수를 최대 7명과 함께 표시합니다.",teamRef,".form-count"],
+ ["탐색 출발 버튼","1명부터 출발할 수 있습니다. 0명일 때 누르면 안내가 뜹니다. 탐색 도중 편성을 바꿔 출발하면 기존 시작 시각과 누적 시간을 유지합니다.",keyRef("MAIN_NEED_IDENTITY"),act("depart")],
+ ["탐색 정보 패널","선택한 지역의 이름과 적합 시즌, 소속을 확인합니다.","DispatchRegionTable.NameID, BonusSeasonID, BonusFactionID",".form-region"],
+ ["모든 인격 버튼","전체 수감자의 보유 인격을 한 목록에서 확인하고 편성합니다.","IdentityTable.CharacterID",act("all")],
+ ["종합 보너스","적합 인격 "+(v.editing?.bonus.count??0)+"명으로 현재 +"+(v.editing?.bonus.rate??0)/100+"%입니다. 선택하거나 해제할 때마다 갱신합니다.","BonusRateTable.Rate",".form-bonus strong"],
+ ["보너스 단계표","적합 인원이 2명이면 +10%, 4명이면 +15%, 7명이면 +25%입니다. 도달한 가장 높은 단계만 적용합니다.",rateRef,".thresholds"],
+ ["다음 단계 안내","다음 단계까지 부족한 인원과 적용될 보너스율을 보여 줍니다. 적합 7명이면 최대 보너스 안내로 바뀝니다.",keyRef((v.editing?.bonus.count??0)===7?"BONUS_MAX":"BONUS_NEXT"),".form-bonus small"]
+],"28~29");
+add("30","탐색 인격 선택",()=>{
+ const grid=".ids-grid", selected=visible(".enlisted",grid), mark=visible(".fit-mark",grid);
+ return [
+ ["뒤로 가기","인격 선택 결과를 유지하고 편성 화면으로 돌아갑니다.",teamRef,prev],
+ ["수감자 목록","수감자 12명 중 한 명을 골라 해당 수감자의 보유 인격을 볼 수 있습니다.","IdentityTable.CharacterID",box(24,105,113,386)],
+ ["현재 선택 인격","선택한 수감자에게 편성된 인격을 보여 줍니다. 선택을 해제하면 미편성으로 표시됩니다.","IdentityTable.IdentityID",".picked-portrait"],
+ ["인격 카드 목록","같은 수감자는 한 인격만 편성할 수 있습니다. 이 목업에서는 같은 수감자의 다른 인격을 누르면 기존 선택을 교체합니다.","IdentityTable.CharacterID",grid],
+ ["선택 표시","탐색 편성에 들어간 인격에 SELECTED를 표시합니다. 선택한 카드를 다시 누르면 해제됩니다.",teamRef,selected?.querySelector(".ribbon")||box(153,186,94,20)],
+ ["적합 표시","선택한 지역의 시즌이나 소속과 일치하는 인격에는 적합 표시가 붙습니다.",fitRef,mark||box(153,264,34,20)]
+ ];
+});
+add("31","탐색 메인 · 누적 중",[
+ ["지역 정보","적용 중인 지역과 탐색 편성, 지역 보너스를 확인합니다. 카드를 눌러 지역 선택 팝업을 엽니다.","DispatchRegionTable.NameID",regionSlot],
+ ["편성 변경 버튼","바로 지역 선택 팝업을 엽니다. 변경을 마치기 전까지 기존 지역과 편성으로 누적합니다.",teamRef,editBtn],
+ ["예상 수익 (60분)","현재 탐색 레벨과 지역 보너스율을 적용한 시간당 수량입니다. 레벨이 오르면 표시 값도 즉시 바뀝니다.",rewardRef,hourly],
+ ["누적 탐색 시간","시작 시각부터 지난 시간을 시와 분으로 표시합니다. 최대 24시간입니다.",timeRef,elapsed],
+ ["예상 보상","수령 가능한 아이템 목록을 보여 줍니다. 지급 수량은 정산 후 확인합니다.",itemRef,expected],
+ ["보상 수령 버튼","누적 1시간부터 활성화됩니다. 온전한 시간만 정산하고 남은 분과 초는 같은 편성으로 이어서 누적합니다.",rewardRef,claimBtn]
+]);
+add("32","탐색 메인 · 수령 불가",[
+ ["편성 변경 버튼","누적 1시간 전에도 편성 변경이 가능합니다.",teamRef,editBtn],
+ ["수령 불가 안내","누적 1시간 미만이면 수령 가능 시점을 붉은 문구로 안내합니다.",keyRef("CLAIM_EMPTY"),box(156,433,215,38)],
+ ["누적 탐색 시간","수령할 수 없는 동안에도 시간은 계속 누적됩니다. 수령 직후에는 남아 있는 분과 초부터 이어집니다.",timeRef,elapsed],
+ ["예상 보상","수령 가능 시각이 되기 전에도 보상 아이템 목록은 볼 수 있습니다.",itemRef,expected],
+ ["보상 없음 버튼","1시간 미만이면 비활성 상태입니다. 60분이 되면 보상 수령으로 바뀌고 활성화됩니다.",timeRef,claimBtn]
+]);
+add("33","탐색 메인 · 누적 상한",[
+ ["누적 탐색 시간","24시간이 지나면 24:00 / 24:00으로 고정됩니다. 초과 시간은 지급 대상에서 제외합니다.",timeRef,elapsed],
+ ["상한 도달 안내","누적 시간과 상한 도달 문구를 붉게 표시합니다.",keyRef("MAIN_TIME_MAX"),".captext"],
+ ["예상 보상","상한에 도달한 뒤에도 보상 종류를 보여 줍니다. 지급 수량은 수령 시 확인합니다.",itemRef,expected],
+ ["보상 수령 버튼","24시간분을 정산해 지급하고 같은 편성으로 00:00부터 다시 누적합니다.",rewardRef,claimBtn]
+]);
+add("34","탐색 보상 수령 팝업",v=>{
+ const r=v.receipt, width=(r?.lines.length||2)*163-31;
+ return [
+ ["팝업 제목","보상이 가방에 지급되면 ‘탐색 보상 수령’ 팝업을 표시합니다.",keyRef("CLAIM_TITLE"),box(365,99,269,46)],
+ ["보상 아이콘","지급한 아이템별로 아이콘을 표시합니다. 경험치 티켓은 등급별로 구분합니다.",itemRef,box((999-width)/2,165,width,126)],
+ ["지급 수량","정산 시간 × 시간당 수량 × (1 + 지역 보너스율)을 반올림합니다. "+(r?r.hours+"시간, +"+r.rate/100+"% 적용으로 "+r.lines.map(l=>items[l.id-1]+" × "+l.paid).join(", ")+" 지급.":""),"DispatchRewardTable.Quantity, BonusRateTable.Rate",box((999-width)/2,292,width,32)],
+ ["수령 안내","가방에 보상이 들어갔음을 안내합니다.",keyRef("CLAIM_DONE"),box(351,350,298,34)],
+ ["확인 버튼","팝업을 닫고 탐색 메인으로 돌아갑니다. 같은 지역과 편성으로 남은 시간부터 누적합니다.",timeRef,act("cancel")]
+ ];
+});
+for(const editing of [false,true]){
+ add(editing?"35edit":"35","이탈 경고 · "+(editing?"편성 변경 중":"최초 편성"),[
+ ["경고 제목","인격을 편성한 뒤 출발하지 않고 뒤로 가면 나갈지 확인합니다.",keyRef("LEAVE_TITLE"),box(261,121,475,50)],
+ ["경고 안내",editing?"탐색 중 변경한 지역과 편성은 출발해야 적용됩니다. 그대로 나가면 기존 탐색을 계속합니다.":"처음 편성하고 출발하지 않으면 보상이 누적되지 않습니다. 나가면 현재 편성은 저장됩니다.",keyRef(editing?"LEAVE_DESC_1_EDIT":"LEAVE_DESC_1, DISPATCH_LEAVE_DESC_2"),box(197,201,606,145)],
+ ["취소 버튼","경고를 닫고 변경 중인 편성 화면에 머뭅니다.",keyRef("LEAVE_DESC_3"),act("cancel")],
+ ["나가기 버튼",editing?"변경을 저장하지 않고 탐색 메인으로 돌아갑니다. 기존 지역과 편성, 누적 시간을 유지합니다.":"현재 지역과 편성을 저장하고 미출발 상태로 돌아갑니다. 저장한 편성으로 다시 들어와 출발할 수 있습니다.",teamRef,act("leave")]
+ ],"35");
+}
+function tables(){
+ const v=server.view();
+ return [
+ {name:"DispatchRegionTable",desc:"21쪽 · 지역별 개방 조건과 보상, 적합 조건입니다. 지역명과 조건은 목업 예시입니다. RegionImage는 내장 이미지 참조를 표시하며 별도 설명 문자열은 사용하지 않습니다.",rows:DispatchRegionTable.map(r=>({ID:r.ID,NameID:r.NameID,DescID:"—",RegionImage:r.ID<=104?"--region"+(r.ID-100):"—",BonusSeasonID:r.BonusSeasonID,BonusFactionID:r.BonusFactionID,BonusRateID:r.BonusRateID,RewardGroupID:r.RewardGroupID,UnlockGroupID:r.UnlockGroupID}))},
+ {name:"DispatchRewardTable",desc:"17·22쪽 · 보상 그룹과 탐색 레벨별 기본 지급량입니다. Quantity는 보너스를 제외한 1시간 기준입니다.",rows:DispatchRewardTable},
+ {name:"BonusRateTable",desc:"15·22쪽 · 적합 인원 이하인 기준 중 가장 높은 단계를 적용합니다. Rate는 만분율이며 1000은 10%입니다.",rows:BonusRateTable},
+ {name:"UnlockConditionTable",desc:"11~12·23쪽 · 그룹 내 모든 조건을 충족해야 개방합니다. 1000은 시스템, 1101부터는 지역입니다. 조건 1은 스토리 장, 2는 채광 횟수입니다.",rows:UnlockConditionTable},
+ {name:"IdentityTable",desc:"15·20쪽 · 목업용 인격 48종입니다. 시즌 또는 소속이 선택한 지역의 조건과 일치하면 적합으로 판정합니다.",rows:IdentityTable},
+ {name:"ItemTable",desc:"20쪽 · 목업에서 아이템 ID에 대응하는 표시 이름입니다.",rows:items.map((NameKR,i)=>({ID:i+1,NameKR}))},
+ {name:"StoryTable",desc:"11~12·20쪽 · 스토리 장 번호에 현재 클리어 상태를 함께 표시합니다. 각 장을 처음 클리어할 때 지역이 하나씩 열립니다.",rows:DispatchRegionTable.map((r,i)=>({ChapterID:i+1,Cleared:i<v.story,RegionID:r.ID,Opened:v.regions[i].open}))},
+ {name:"StringTable",desc:"36쪽 · UI 안내 문구와 목업 지역명입니다. 중괄호 안의 숫자 자리에 실제 값을 넣습니다.",rows:StringTable},
+ {name:"DispatchStatus",desc:"현재 재현 화면의 상태입니다. 편성 중에는 저장한 편성과 변경 중인 편성을 구분합니다.",rows:[{Story:v.story,Mining:v.mining,DispatchLv:v.lv,RegionID:v.assignment.region||"—",Team:v.assignment.team.join(", ")||"—",Rate:v.assignment.bonus.rate,Elapsed:v.time.display,Running:v.time.running,Claimable:v.time.claimable,DraftRegionID:v.editing?.region||"—",DraftTeam:v.editing?.team.join(", ")||"—",DraftRate:v.editing?.bonus.rate??"—"}]},
+ {name:"Inventory",desc:"현재 가방의 수량과 가장 최근에 정산한 결과입니다. Raw는 반올림 전 수량입니다.",rows:items.map((NameKR,i)=>{const last=v.logs.at(-1),line=last?.lines.find(l=>l.id===i+1);return {ItemID:i+1,NameKR,Hours:line?last.hours:"—",Rate:line?last.rate:"—",Raw:line?.raw??"—",Paid:line?.paid??"—",Owned:v.bag[i]}})}
+ ];
+}
+return {screens:spec,tables,current};
+
+}
+const rv=provideReview(),rvHost=document.createElement('div')
+rvHost.id='rvhost';document.body.append(rvHost)
+const rvRoot=rvHost.attachShadow({mode:'open'}),rvFind=s=>rvRoot.querySelector(s)
+rvHost.style.setProperty('--accent',getComputedStyle(F).getPropertyValue('--light').trim()||'#ffcb67')
+const rvIcons=['<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M10 9v12"/>','<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>','<path d="M3 6l9-4 9 4-9 4zM3 12l9 4 9-4M3 18l9 4 9-4"/>'].map(d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>')
+const rvNames=['UI 설명','데이터 테이블','상태별 화면'],rvTabs=['ui','data','scenes']
+const rvEsc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const rvStyle='<style>'+String.raw`:host{font:14px/1.55 'Malgun Gothic',system-ui,sans-serif;letter-spacing:-.25px;color:#e7ebef;--line:#ffffff1f;--panel:#181d23;--quiet:#abb5c2;color-scheme:dark;text-align:left;word-break:keep-all}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#58616a transparent}
+button,input{color:inherit;font:inherit;letter-spacing:inherit}
+button{background:transparent;border:0;cursor:pointer;text-align:left;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+button:hover{color:var(--accent)}
+svg{height:19px;width:19px;flex:none}
+header,nav,.row,.summary,.bar,.crumb,.aux{display:flex;align-items:center;gap:10px}
+header,aside,.data,.canvas,.preview{position:absolute;pointer-events:auto}
+header{inset:0 0 auto;height:var(--rTop);background:#15191f;border-bottom:1px solid var(--line);padding:0 18px;gap:22px}
+.brand{font-weight:800;font-size:16px;white-space:nowrap;border-left:3px solid var(--accent);padding-left:12px}
+nav{height:100%;gap:0}
+nav button{height:100%;display:flex;white-space:nowrap;align-items:center;gap:7px;font-weight:700;color:var(--quiet);padding:0 16px}
+nav .on{color:var(--accent);box-shadow:inset 0 -3px var(--accent);background:linear-gradient(transparent,color-mix(in srgb,var(--accent) 8%,transparent))}
+.aux{margin-left:auto;white-space:nowrap}
+.pill{font-weight:700;padding:6px 12px;border-radius:6px;border:1px solid #ffffff40;background:#222930;font-size:13px}
+.main{background:var(--accent);color:#101418;border-color:transparent}
+.main:hover{color:#000;filter:brightness(1.1)}
+aside{right:0;bottom:0;top:var(--rTop);width:var(--rSide);background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column}
+.summary{padding:17px 17px 12px;justify-content:space-between;font-weight:800;font-size:16px}
+.summary small,.count,.num,.badge{font:700 12px/1.35 system-ui;letter-spacing:.2px;color:var(--accent);white-space:nowrap}
+.sub{color:var(--quiet);font-size:12px;margin:0 17px 14px;line-height:1.65}
+.list{overflow:auto;flex:1;padding:0 10px 15px;overscroll-behavior:contain}
+.note,.scene,.tableName{display:flex;width:100%;gap:12px;padding:14px 10px;border-top:1px solid var(--line);align-items:start;border-radius:3px}
+.note b,.scene b{display:block;color:#f3f5f7;margin-bottom:3px;font-size:14px}
+.note p{font-size:13px;line-height:1.65;margin:0;color:#c6ced7;overflow-wrap:anywhere;white-space:pre-line}
+.note.active,.scene:hover,.tableName.on,.tableName:hover,.note:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.note.active,.tableName.on{box-shadow:inset 2px 0 var(--accent)}
+.num,.pin span{display:grid;place-items:center;min-width:24px;height:24px;background:var(--accent);color:#101419;border-radius:5px;padding:0 4px;font:bold 13px Arial}
+.ref{display:block;margin-top:6px;font:12px/1.5 Consolas,monospace;color:var(--accent);overflow-wrap:anywhere}
+button.ref:hover{text-decoration:underline}
+.scene,.tableName{align-items:center;padding:13px 10px;justify-content:space-between;font-size:13px}
+.scene b{margin:0}
+.scene .count{min-width:43px}
+.scene span:nth-child(2){flex:1}
+.scene em{font:20px Arial;color:var(--quiet)}
+.scene.active{color:var(--accent);background:#ffffff07}
+.scene.active b{color:var(--accent)}
+.search{width:calc(100% - 32px);margin:0 16px 14px;padding:9px 13px;background:#0d1116;border:1px solid #ffffff30;border-radius:6px;font-size:13px}
+.canvas{overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.pin{position:absolute;border:1.5px dashed var(--accent);background:#00000008;outline-offset:2px}
+.pin span{position:absolute;left:-1px;top:-1px;transform:translate(-15%,-60%);box-shadow:0 1px 5px #000c;border:1px solid #111}
+.pin.active,.pin:hover{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);z-index:8!important;box-shadow:0 0 0 200vmax #0003}
+.pin.active span{background:white}
+.data{top:var(--rTop);bottom:0;left:0;right:0;background:#101418;display:grid;grid-template-columns:clamp(220px,23vw,315px) minmax(0,1fr)}
+.library{display:flex;flex-direction:column;min-height:0;overflow:auto;background:var(--panel);border-right:1px solid var(--line)}
+.tableName{font:600 13px/1.4 Consolas,monospace;overflow-wrap:anywhere}
+.tableName .count{color:#b6bfc9}
+.detail{display:flex;flex-direction:column;min-width:0;min-height:0;padding:20px}
+.detail h2{font-size:20px;margin:0 0 5px;color:var(--accent);overflow-wrap:anywhere}
+.detail p{color:#ccd3db;font-size:13px;margin:0 0 14px;max-height:20vh;overflow:auto;white-space:pre-line}
+.bar{justify-content:space-between;margin-bottom:12px}
+.bar .search{width:min(350px,70%);margin:0}
+.sheet{overflow:auto;min-height:0;border:1px solid var(--line);border-radius:7px}
+table{border-spacing:0;white-space:nowrap;width:100%;font:13px/1.55 Consolas,'Malgun Gothic',monospace;letter-spacing:0}
+th,td{padding:10px 14px;background:#181d23;border-bottom:1px solid #ffffff12;border-right:1px solid #ffffff0d;text-align:left;max-width:460px;white-space:normal;overflow-wrap:normal;word-break:keep-all;min-width:100px}
+th{position:sticky;top:0;color:var(--accent);background:#293038;z-index:3;white-space:nowrap}
+tr:nth-child(even) td{background:#1c2229}
+tr:hover td{background:#303842}
+td:first-child,th:first-child{position:sticky;left:0;box-shadow:1px 0 #41464a;max-width:220px}
+th:first-child{z-index:4}
+.preview{inset:0 0 auto;height:46px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.preview strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.preview .aux{gap:6px}
+.blank{padding:24px;color:var(--quiet)}
+@media(max-width:1030px){.brand{display:none}header{gap:4px;padding:0 10px}nav button{padding:0 10px}.aux{gap:5px}.pill{font-size:12px;padding:6px 9px}}
+@media(max-width:760px){.detail{padding:10px}.preview strong,nav svg,.badge{display:none}.preview{gap:5px;padding:0 6px}.preview .aux{margin:auto}nav button{font-size:12px;padding:0 7px}.summary{font-size:14px}.num,.pin span{min-width:18px;height:18px;font-size:11px}}
+@media(max-width:760px) and (orientation:portrait){header{display:grid;grid-template-rows:42px 44px;grid-template-columns:1fr}.aux{grid-row:1;margin:0;justify-content:end}nav{justify-content:center}nav button{padding:0 14px;font-size:14px}aside{width:100%;top:calc(var(--rTop) + 56.25vw)}.data{grid-template-columns:100%;grid-template-rows:130px minmax(0,1fr)}.library .summary{padding:6px 12px}.library .list{display:flex;gap:5px;padding-bottom:4px}.tableName{width:auto;white-space:nowrap}.library .search{margin-bottom:4px}.preview .pill{font-size:11px;padding:5px}}
+
+
+.pin.active span{pointer-events:auto}.note{cursor:pointer}.pin{cursor:pointer}.preview{overflow:auto}@media(max-width:550px){.preview #again{display:none}.preview .pill{padding:4px 5px}}
+.readable{display:block;font:12px/1.5 'Malgun Gothic',sans-serif;color:var(--accent);min-width:118px;padding-top:3px} .pin.active{z-index:7!important} .pin:focus-visible{outline-color:white}`+'</style>'
+let rvSelected=0,rvLast='',rvResize=null,rvPreviewId=rvPreview?decodeURIComponent(location.hash.slice(7)):'',rvSource=null
+function rvMountPanel(){
+ const a=Q('#sysPanel article'),cards=document.createElement('div')
+ cards.className='rv-cards';a.querySelector('p').replaceWith(cards)
+ rvNames.forEach((label,i)=>{
+  const b=document.createElement('button')
+  b.innerHTML=rvIcons[i]+'<b>'+label+'</b><small>'+['화면 번호와 기능','규칙과 적용 값','상황별로 체험하기'][i]+'</small>'
+  b.onclick=()=>{Q('#sysPanel').remove();rvOpen(rvTabs[i])};cards.append(b)
+ })
+}
+function rvReturn(){parent.postMessage({mockView:'return'},'*')}
+function rvLaunch(id){
+ if(rvPreview){parent.postMessage({mockView:'open',id},'*');return}
+ const idx=rv.screens.findIndex(a=>a.id===id)
+ if(idx<0)return
+ rvClose()
+ if(!rvFrame){
+  Q('#sysPanel')?.remove();F.inert=true
+  rvFrame=document.createElement('iframe');rvFrame.name='mockReview';rvFrame.id='rvframe';rvFrame.title='상태별 화면 미리보기';rvFrame.allow='fullscreen'
+  rvFrame.src=location.href.split('#')[0]+'#state='+encodeURIComponent(id)
+  document.body.append(rvFrame)
+ }else{
+  rvFrame.remove();rvFrame=null;rvLaunch(id)
+ }
+}
+window.addEventListener('message',e=>{
+ if(!rvFrame||e.source!==rvFrame.contentWindow)return
+ if(e.data?.mockView==='open')rvLaunch(e.data.id)
+ if(e.data?.mockView==='return'){rvFrame.remove();rvFrame=null;F.inert=false;window.focus();menuButton.focus({preventScroll:true})}
+})
+function rvClose(){
+ rvActive='';rvResize=null;document.body.classList.remove('rv-open','rv-inspect');F.inert=false
+ rvRoot.innerHTML=rvStyle
+ if(rvPreview){
+ const sc=rv.screens.find(s=>s.id===rvPreviewId)
+ rvRoot.innerHTML+= '<div class="preview"><span class="badge">미리보기</span><strong>'+rvEsc(sc?.title)+'</strong><div class="aux"><button class="pill" id="direct">UI 설명</button><button class="pill" id="panel">조작 패널</button><button class="pill" id="again">다시 보기</button><button class="pill" id="browse">상태별 화면</button><button class="pill main" id="return">원래 진행으로</button></div></div>'
+ rvFind('#direct').onclick=()=>rvOpen('ui');rvFind('#panel').onclick=openSystem;rvFind('#again').onclick=()=>rvLaunch(rvPreviewId);rvFind('#browse').onclick=()=>rvOpen('scenes');rvFind('#return').onclick=rvReturn
+ }
+ requestAnimationFrame(()=>track?.())
+}
+function rvOpen(mode){
+ rvResize=null;rvActive=mode;F.inert=true
+ document.body.classList.add('rv-open');document.body.classList.toggle('rv-inspect',mode==='ui')
+ rvRoot.innerHTML=rvStyle+'<header><div class="brand">'+gameName+'</div><nav>'+rvNames.map((n,i)=>'<button data-tab="'+rvTabs[i]+'" class="'+(mode===rvTabs[i]?'on':'')+'">'+rvIcons[i]+n+'</button>').join('')+'</nav><div class="aux"><button class="pill" id="menu">조작 패널</button>'+(rvPreview?'<button class="pill" id="return">원래 진행으로</button>':'')+'<button class="pill main" id="close">'+(rvPreview?'미리보기 계속':'게임으로')+'　×</button></div></header><div id="content"></div>'
+ rvRoot.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>rvOpen(b.dataset.tab))
+ rvFind('#close').onclick=rvClose;rvFind('#menu').onclick=()=>{rvClose();openSystem()}
+ if(rvPreview)rvFind('#return').onclick=rvReturn
+ if(mode==='data')rvData()
+ else if(mode==='ui')rvNotes()
+ else rvScenes()
+}
+function rvCurrent(){let id=rv.current();return rv.screens.find(s=>s.id===id)||rv.screens.find(s=>s.id===rvPreviewId)}
+function rvScenes(){
+ let here=rvCurrent()
+ rvFind('#content').innerHTML='<div class="canvas"></div><aside><div class="summary">상태별 화면<small>'+rv.screens.length+'개</small></div><p class="sub">장면을 선택해 직접 조작하세요. 미리보기에서 바꾼 값은 원래 진행에 저장되지 않습니다.</p><input class="search" type="search" placeholder="화면 이름이나 쪽수 검색" aria-label="화면 검색"><div class="list"></div></aside>'
+ const input=rvFind('input'),list=rvFind('.list')
+ input.oninput=()=>{
+ list.innerHTML=''
+ rv.screens.forEach((s,i)=>{
+ if(![s.title,s.page].join(' ').toLowerCase().includes(input.value.toLowerCase().trim()))return
+ const b=document.createElement('button');b.className='scene'+(s===here?' active':'')
+ b.innerHTML='<span class="count">'+rvPage(s.page)+'</span><span><b>'+rvEsc(s.title)+'</b></span><em>›</em>'
+ b.onclick=()=>rvLaunch(s.id);list.append(b)
+ })
+ if(!list.children.length)list.innerHTML='<div class="blank">일치하는 화면이 없습니다.</div>'
+ };input.oninput()
+ rvResize=rvCanvas;rvCanvas()
+}
+function rvPage(v){return v?(/[0-9]/.test(String(v))&&!/[쪽pP]/.test(String(v))?'p. ':'')+rvEsc(v):'추가'}
+function rvCanvas(){
+ let r=F.getBoundingClientRect(),c=rvFind('.canvas')
+ if(c)c.style.cssText='left:'+r.x+'px;top:'+r.y+'px;width:'+r.width+'px;height:'+r.height+'px'
+ return r
+}
+function rvNotes(){
+ let sc=rvCurrent()
+ if(!sc){rvOpen('scenes');return}
+ rvFind('#content').innerHTML='<div class="canvas"></div><aside><div class="summary"><span>'+rvEsc(sc.title)+'</span><small>'+rvPage(sc.page)+'</small></div><p class="sub">화면의 번호와 설명을 선택해 위치를 확인하세요.</p><div class="list"></div></aside>'
+ let list=rvFind('.list'),canvas=rvFind('.canvas'),notes=sc.notes(),pins=[],rows=[],refNames=rv.tables().map(t=>t.name)
+ const mark=i=>{
+ for(let j=0;j<rows.length;j++){rows[j].classList.toggle('active',j===i);pins[j].classList.toggle('active',j===i)}
+ }
+ notes.forEach(([n,t,d,ref],i)=>{
+ let item=document.createElement('div');item.className='note';item.tabIndex=0
+ item.innerHTML='<span class="num">'+rvEsc(n)+'</span><div><b>'+rvEsc(t)+'</b><p>'+rvEsc(d)+'</p></div>'
+ let pin=document.createElement('button');pin.className='pin';pin.innerHTML='<span>'+rvEsc(n)+'</span>';pin.title=t;pin.setAttribute('aria-label',n+' '+t)
+ if(ref){
+ const linked=refNames.some(name=>String(ref).includes(name));const btn=document.createElement(linked?'button':'span');btn.className='ref';btn.textContent=String(ref)+(linked?' ↗':'')
+ btn.onclick=e=>{e.stopPropagation();const idx=refNames.findIndex(name=>String(ref).includes(name));if(idx>=0){rvSelected=idx;rvOpen('data');let id=String(ref).match(/(?:STR_[A-Z_]+[0-9]+|DISPATCH_[A-Z0-9_]+)/)?.[0];if(id&&rv.tables()[idx].name==='StringTable'){let q=rvFind('.detail input');q.value=id;q.oninput()}}else mark(i)}
+ item.lastElementChild.append(btn)
+ }
+ list.append(item);canvas.append(pin);pins.push(pin);rows.push(item)
+ item.onpointermove=item.onfocus=item.onclick=()=>mark(i)
+ pin.onfocus=pin.onclick=()=>{mark(i);item.scrollIntoView({block:'nearest'})};pin.onpointermove=()=>{if(!pin.classList.contains('active'))pin.onfocus()}
+ })
+ function draw(){
+ const r=rvCanvas(),arr=sc.notes(),occupied=[]
+ arr.forEach((a,i)=>{
+ let target=a[4],pin=pins[i];if(!pin)return
+ if(typeof target==='string')target=F.querySelector(target)
+ if(target?.getBoundingClientRect){let b=target.getBoundingClientRect();target=[(b.x-r.x)*100/r.width,(b.y-r.y)*100/r.height,b.width*100/r.width,b.height*100/r.height]}
+ if(!Array.isArray(target)){pin.hidden=true;return}
+ const [x,y,w,h]=target;pin.hidden=w<=0||h<=0
+ pin.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%;z-index:'+(w*h<100?5:w*h<500?3:1)
+ const badge=pin.firstChild
+ if(pin.hidden)return
+ const x0=x*r.width/100,y0=y*r.height/100,ww=w*r.width/100,hh=h*r.height/100,bw=badge.offsetWidth,bh=badge.offsetHeight
+ let best=null
+ for(const [u,v] of [[-.16*bw,-.62*bh],[ww-.85*bw,-.62*bh],[-.16*bw,hh-.45*bh],[ww-.85*bw,hh-.45*bh],[ww/2-bw/2,-.62*bh],[-bw-1,hh/2-bh/2],[ww,hh/2-bh/2]]){
+  let bx=Math.max(1,Math.min(r.width-bw-2,x0+u)),by=Math.max(1,Math.min(r.height-bh-2,y0+v))
+  best=[bx,by];if(!occupied.some(([l,t,dx,dy])=>bx<l+dx+2&&bx+bw+2>l&&by<t+dy+2&&by+bh+2>t))break
+ }
+ occupied.push([...best,bw,bh])
+ badge.style.cssText='transform:none;left:'+(best[0]-x0-1)+'px;top:'+(best[1]-y0-1)+'px'
+ if(w*h>2200){pin.style.pointerEvents='none';badge.style.pointerEvents='auto'}
+ 
+ })
+ }
+ rvResize=draw;draw();requestAnimationFrame(()=>{if(rvResize===draw)draw()})
+}
+new ResizeObserver(()=>requestAnimationFrame(()=>rvResize?.())).observe(F)
+window.addEventListener('resize',()=>requestAnimationFrame(()=>rvResize?.()))
+
+function rvData(){
+ let tables=rv.tables()
+ const strings=new Map(tables.find(t=>t.name==='StringTable')?.rows.map(r=>[r.StringID,r.Text])??[])
+ function label(x){return tables[rvSelected]?.name==='StringTable'?'':strings.get(x)||''}
+ function cell(x){return rvEsc(x??'—')+(label(x)?'<span class="readable">'+rvEsc(label(x))+'</span>':'')}
+ if(rvSelected>=tables.length)rvSelected=0
+ rvFind('#content').innerHTML='<div class="data"><div class="library"><div class="summary">데이터 테이블<small>'+tables.length+'개</small></div><input class="search" type="search" aria-label="테이블 검색" placeholder="테이블 검색"><div class="list"></div></div><div class="detail"></div></div>'
+ const input=rvFind('.library input'),list=rvFind('.list'),detail=rvFind('.detail')
+ function show(i){
+ rvSelected=i;let t=tables[i],rows=t.rows,cols=[...new Set(rows.flatMap(r=>Object.keys(r)))]
+ detail.innerHTML='<h2>'+rvEsc(t.name)+'</h2><p>'+rvEsc(t.desc)+'</p><div class="bar"><input type="search" class="search" placeholder="값 또는 ID 검색" aria-label="데이터 검색"><span class="count"></span></div><div class="sheet"></div>'
+ const filter=detail.querySelector('input')
+ filter.oninput=()=>{
+ let match=filter.value.trim().toLowerCase(),data=rows.filter(r=>Object.values(r).some(x=>(String(x)+' '+label(x)).toLowerCase().includes(match)))
+ detail.querySelector('.count').textContent=data.length+' / '+rows.length+'행　·　'+cols.length+'열'
+ detail.querySelector('.sheet').innerHTML='<table><thead><tr>'+cols.map(c=>'<th>'+rvEsc(c)+'</th>').join('')+'</tr></thead><tbody>'+data.map(r=>'<tr>'+cols.map(c=>'<td>'+cell(r[c])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(data.length?'':'<div class="blank">일치하는 행이 없습니다.</div>')
+ };filter.oninput()
+ list.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.i==i))
+ }
+ input.oninput=()=>{
+ list.innerHTML=''
+ tables.forEach((t,i)=>{
+ if(!t.name.toLowerCase().includes(input.value.trim().toLowerCase()))return
+ let b=document.createElement('button');b.className='tableName'+(rvSelected===i?' on':'');b.dataset.i=i;b.innerHTML=rvEsc(t.name)+'<span class="count">'+t.rows.length+'</span>';b.onclick=()=>show(i);list.append(b)
+ })
+ if(!list.children.length)list.innerHTML='<div class="blank">일치하는 테이블이 없습니다.</div>'
+ };input.oninput();show(rvSelected);list.querySelector('.on')?.scrollIntoView({block:'nearest'})
+}
+if(rvPreview){
+ document.body.classList.add('rv-preview')
+ const sc=rv.screens.find(s=>s.id===rvPreviewId)
+ rvClose()
+ if(sc)sc.open()
+}
+
+
 </script></body></html>
