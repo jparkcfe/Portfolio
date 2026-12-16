@@ -251,7 +251,7 @@ const projectData = {
     externalLinks: [
       {
         title: "기획서 PDF 보기",
-        url: "https://drive.google.com/file/d/1Kz1J7_efDWjNRPxIpONPtVqq2c5S5m5-/view?usp=drive_link",
+        url: "https://drive.google.com/file/d/16QPz1Fjy4i0U413pulGtF7-vyYfSrcIF/view?usp=sharing",
         icon: "document-text-outline"
       },
       {
